@@ -1,0 +1,7 @@
+[package]
+name = "shio"
+version = "0.1.0"
+authors = ["Grant Miner <gx0r@proton.me>"]
+edition = "2018"
+
+[dependencies]
