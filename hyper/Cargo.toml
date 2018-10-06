@@ -8,6 +8,6 @@ actix-web = "0.7.8"
 geocoder = { path = "../geocoder" }
 
 [[bin]]
-name = "actix"
-path = "src/actix.rs"
+name = "hyper"
+path = "src/hyper.rs"
 hyper = "0.12.11"

@@ -1,0 +1,11 @@
+[package]
+name = "iron-reverse-geocoder"
+version = "0.1.0"
+authors = ["Grant Miner <gx0r@proton.me>"]
+
+[dependencies]
+geocoder = { path = "../geocoder" }
+
+[[bin]]
+name = "iron"
+path = "src/iron.rs"
