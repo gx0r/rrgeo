@@ -6,7 +6,6 @@ A fast reverse geocoder in Rust. Inspired by Python [reverse-geocoder](https://g
 - [Crate](https://crates.io/crates/reverse_geocoder)
 - [2.0.0 Docs](https://docs.rs/reverse_geocoder/2.0.0/reverse_geocoder/index.html)
 - [1.0.1 Docs](https://docs.rs/reverse_geocoder/1.0.1/reverse_geocoder/)
-- Build status: [![Build Status](https://travis-ci.org/gx0r/rrgeo.svg?branch=master)](https://travis-ci.org/gx0r/rrgeo)
 
 ## Description 
  
