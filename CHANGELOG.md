@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- Remove the Actix and Warp example servers; Axum is now the only one
+- Upgrade kiddo 5 -> 6 (requires Rust 1.89 or newer)
 - Implement `Default` for `ReverseGeocoder`
 - Document that `SearchResult::distance` is a squared chord distance on a unit sphere
 - Remove unused dependencies and `lazy_static`; dependency updates

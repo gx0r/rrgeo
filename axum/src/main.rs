@@ -32,3 +32,24 @@ async fn query(Query(params): Query<LatLong>) -> impl IntoResponse {
     let loc = GEOCODER.search((params.lat, params.long));
     (StatusCode::OK, Json(loc))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::to_bytes;
+
+    #[tokio::test]
+    async fn it_serves_results_on_axum() {
+        let uri = "/?lat=44.962786&long=-93.344722".parse().unwrap();
+        let params = Query::<LatLong>::try_from_uri(&uri).unwrap();
+
+        let resp = query(params).await.into_response();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let body = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body = std::str::from_utf8(&body).unwrap();
+        assert!(body.contains(
+            r#""record":{"lat":44.9483,"lon":-93.34801,"name":"Saint Louis Park","admin1":"Minnesota","admin2":"Hennepin County","cc":"US"}"#
+        ));
+    }
+}

@@ -11,7 +11,7 @@
 //! println!("Record {}", search_result.record);
 //! ```
 
-use kiddo::float::{distance::SquaredEuclidean, kdtree::KdTree};
+use kiddo::{ImmutableKdTree, SquaredEuclidean};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::fs::File;
@@ -75,7 +75,7 @@ pub struct SearchResult<'a> {
 /// A reverse geocoder.
 pub struct ReverseGeocoder {
     locations: Vec<Record>,
-    tree: KdTree<f64, usize, 3, 32, u16>,
+    tree: ImmutableKdTree<f64, 3>,
 }
 
 impl ReverseGeocoder {
@@ -102,10 +102,8 @@ impl ReverseGeocoder {
             return Err(std::io::Error::other("Need one or more records"));
         }
 
-        let mut tree = KdTree::new();
-        for (idx, record) in locations.iter().enumerate() {
-            tree.add(&record.as_xyz(), idx);
-        }
+        let points: Vec<_> = locations.iter().map(Record::as_xyz).collect();
+        let tree = ImmutableKdTree::new_from_slice(&points).map_err(std::io::Error::other)?;
 
         Ok(ReverseGeocoder { locations, tree })
     }
@@ -113,11 +111,15 @@ impl ReverseGeocoder {
     /// Search for the closest record to a given (latitude, longitude).
     pub fn search(&self, loc: (f64, f64)) -> SearchResult<'_> {
         let query = degrees_lat_lng_to_unit_sphere(loc.0, loc.1);
-        let nearest_neighbor = self.tree.nearest_one::<SquaredEuclidean>(&query);
+        let nearest_neighbor = self
+            .tree
+            .query(&query)
+            .nearest_one::<SquaredEuclidean<f64>>()
+            .execute();
 
         SearchResult {
             distance: nearest_neighbor.distance,
-            record: &self.locations[nearest_neighbor.item],
+            record: &self.locations[nearest_neighbor.item as usize],
         }
     }
 }
@@ -175,5 +177,33 @@ mod tests {
     fn it_handles_an_infinite_coordinate() {
         let geocoder = ReverseGeocoder::new();
         geocoder.search((f64::INFINITY, 54.0));
+    }
+
+    #[test]
+    fn it_handles_a_nan_coordinate() {
+        let geocoder = ReverseGeocoder::new();
+        geocoder.search((f64::NAN, 54.0));
+    }
+
+    #[test]
+    fn it_matches_a_brute_force_search() {
+        let geocoder = ReverseGeocoder::new();
+        for lat in (-90..=90).step_by(15) {
+            for lon in (-180..=180).step_by(30) {
+                let (lat, lon) = (f64::from(lat), f64::from(lon));
+                let query = degrees_lat_lng_to_unit_sphere(lat, lon);
+                let expected = geocoder
+                    .locations
+                    .iter()
+                    .map(|record| {
+                        let point = record.as_xyz();
+                        (0..3).map(|i| (point[i] - query[i]).powi(2)).sum::<f64>()
+                    })
+                    .fold(f64::INFINITY, f64::min);
+
+                let result = geocoder.search((lat, lon));
+                assert!((result.distance - expected).abs() < 1e-12, "({lat}, {lon})");
+            }
+        }
     }
 }
