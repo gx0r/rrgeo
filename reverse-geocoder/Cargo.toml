@@ -13,12 +13,10 @@ include = ["**/*.rs", "cities.csv", "Cargo.toml"]
 [dependencies]
 kiddo = { workspace = true }
 csv = { workspace = true }
-serde = { workspace = true }
-serde_derive = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 criterion = { workspace = true }
-lazy_static = { workspace = true }
 
 [lib]
 name = "reverse_geocoder"

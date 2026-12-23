@@ -7,15 +7,8 @@ edition = "2021"
 [dependencies]
 actix-web = { workspace = true }
 reverse_geocoder = { workspace = true }
-lazy_static = { workspace = true }
-time = { workspace = true }
-queryst = { workspace = true }
-serde = { workspace = true }
-serde_derive = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 env_logger = { workspace = true }
-
-[dev-dependencies]
-bytes = { workspace = true }
 
 [[bin]]
 name = "rrgeo-actix"

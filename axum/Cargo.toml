@@ -7,10 +7,8 @@ default-run = "rrgeo-axum"
 
 [dependencies]
 axum = { workspace = true }
-lazy_static = { workspace = true }
 reverse_geocoder = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }

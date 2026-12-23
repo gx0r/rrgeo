@@ -4,20 +4,18 @@
 //! ```
 //! use reverse_geocoder::{ReverseGeocoder, SearchResult};
 //!
-//! fn main() {
-//!     let geocoder = ReverseGeocoder::new();
-//!     let coords = (40.7831, -73.9712);
-//!     let search_result = geocoder.search(coords);
-//!     println!("Distance {}", search_result.distance);
-//!     println!("Record {}", search_result.record);
-//! }
-//!```
+//! let geocoder = ReverseGeocoder::new();
+//! let coords = (40.7831, -73.9712);
+//! let search_result: SearchResult = geocoder.search(coords);
+//! println!("Distance {}", search_result.distance);
+//! println!("Record {}", search_result.record);
+//! ```
 
 use kiddo::float::{distance::SquaredEuclidean, kdtree::KdTree};
-// use time::Instant;
-use csv::ReaderBuilder;
-use serde_derive::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 use std::fmt;
+use std::fs::File;
+use std::io::Read;
 use std::path::Path;
 
 /// A parsed location.
@@ -38,6 +36,7 @@ pub struct Record {
 }
 
 impl Record {
+    /// This location as 3D cartesian coordinates on a unit sphere.
     pub fn as_xyz(&self) -> [f64; 3] {
         degrees_lat_lng_to_unit_sphere(self.lat, self.lon)
     }
@@ -53,7 +52,7 @@ impl fmt::Display for Record {
     }
 }
 
-/// converts Earth surface co-ordinates in degrees of latitude and longitude to 3D cartesian coordinates on a unit sphere
+/// Converts Earth surface co-ordinates in degrees of latitude and longitude to 3D cartesian coordinates on a unit sphere
 pub fn degrees_lat_lng_to_unit_sphere(lat: f64, lng: f64) -> [f64; 3] {
     // convert from degrees to radians
     let lat = lat.to_radians();
@@ -66,7 +65,8 @@ pub fn degrees_lat_lng_to_unit_sphere(lat: f64, lng: f64) -> [f64; 3] {
 /// Search result from querying a lat/long.
 #[derive(Debug, Serialize, Clone)]
 pub struct SearchResult<'a> {
-    /// Distance away from given lat/long.
+    /// Squared straight-line (chord) distance from the given lat/long on a unit sphere.
+    /// This is not in kilometres or degrees.
     pub distance: f64,
     /// Closest place information.
     pub record: &'a Record,
@@ -74,73 +74,57 @@ pub struct SearchResult<'a> {
 
 /// A reverse geocoder.
 pub struct ReverseGeocoder {
-    locations: Vec<([f64; 2], Record)>,
+    locations: Vec<Record>,
     tree: KdTree<f64, usize, 3, 32, u16>,
 }
 
 impl ReverseGeocoder {
     /// Create a new reverse geocoder from the built-in cities.csv.
     pub fn new() -> ReverseGeocoder {
-        let mut records = Vec::new();
         let cities = include_str!("../cities.csv");
-
-        let mut reader = ReaderBuilder::new()
-            .has_headers(true)
-            .from_reader(cities.as_bytes());
-
-        for record in reader.deserialize() {
-            let record: Record = record.unwrap();
-            records.push(([record.lat, record.lon], record));
-        }
-
-        let mut tree = KdTree::new();
-        records.iter().enumerate().for_each(|(idx, city)| {
-            tree.add(&city.1.as_xyz(), idx);
-        });
-        ReverseGeocoder {
-            locations: records,
-            tree,
-        }
+        Self::from_reader(cities.as_bytes()).expect("built-in cities.csv is valid")
     }
 
+    /// Create a new reverse geocoder from a CSV file with the header
+    /// `lat,lon,name,admin1,admin2,cc`.
+    ///
+    /// Returns an error if the file can't be read or parsed, or has no records.
     pub fn from_path<P: AsRef<Path>>(file_path: P) -> Result<ReverseGeocoder, std::io::Error> {
-        // let start_load = Instant::now();
-        let mut records = Vec::new();
+        Self::from_reader(File::open(file_path)?)
+    }
 
-        let mut reader = ReaderBuilder::new()
-            .has_headers(true)
-            .from_path(file_path)?;
+    fn from_reader<R: Read>(reader: R) -> Result<ReverseGeocoder, std::io::Error> {
+        let locations = csv::Reader::from_reader(reader)
+            .into_deserialize()
+            .collect::<Result<Vec<Record>, _>>()?;
 
-        for record in reader.deserialize() {
-            let record: Record = record?;
-            records.push(([record.lat, record.lon], record));
-        }
-
-        if records.len() < 1 {
+        if locations.is_empty() {
             return Err(std::io::Error::other("Need one or more records"));
         }
 
         let mut tree = KdTree::new();
-        records.iter().enumerate().for_each(|(idx, city)| {
-            tree.add(&city.1.as_xyz(), idx);
-        });
+        for (idx, record) in locations.iter().enumerate() {
+            tree.add(&record.as_xyz(), idx);
+        }
 
-        Ok(ReverseGeocoder {
-            locations: records,
-            tree,
-        })
+        Ok(ReverseGeocoder { locations, tree })
     }
 
     /// Search for the closest record to a given (latitude, longitude).
     pub fn search(&self, loc: (f64, f64)) -> SearchResult<'_> {
         let query = degrees_lat_lng_to_unit_sphere(loc.0, loc.1);
         let nearest_neighbor = self.tree.nearest_one::<SquaredEuclidean>(&query);
-        let nearest = &self.locations[nearest_neighbor.item as usize];
 
         SearchResult {
             distance: nearest_neighbor.distance,
-            record: &nearest.1,
+            record: &self.locations[nearest_neighbor.item],
         }
+    }
+}
+
+impl Default for ReverseGeocoder {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -163,7 +147,7 @@ mod tests {
         let mpls = geocoder.search((44.894519, -93.308702));
         assert_eq!(mpls.record.name, "Richfield");
 
-        // [44.887055, -93.334204] is HWY 62 and Valley View Road, whish is in Edina
+        // [44.887055, -93.334204] is HWY 62 and Valley View Road, which is in Edina
         let edina = geocoder.search((44.887055, -93.334204));
         assert_eq!(edina.record.name, "Edina");
     }
@@ -190,6 +174,6 @@ mod tests {
     #[test]
     fn it_handles_an_infinite_coordinate() {
         let geocoder = ReverseGeocoder::new();
-        geocoder.search((std::f64::INFINITY, 54.0));
+        geocoder.search((f64::INFINITY, 54.0));
     }
 }

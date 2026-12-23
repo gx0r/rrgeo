@@ -1,12 +1,10 @@
 use axum::{extract::Query, http::StatusCode, response::IntoResponse, routing::get, Json, Router};
-use lazy_static::lazy_static;
 use reverse_geocoder::ReverseGeocoder;
 use serde::Deserialize;
+use std::sync::LazyLock;
 use tokio::net::TcpListener;
 
-lazy_static! {
-    static ref GEOCODER: ReverseGeocoder = ReverseGeocoder::new();
-}
+static GEOCODER: LazyLock<ReverseGeocoder> = LazyLock::new(ReverseGeocoder::new);
 
 #[tokio::main]
 async fn main() {

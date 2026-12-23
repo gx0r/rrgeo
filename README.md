@@ -23,8 +23,8 @@ Example usage:
 ```
 > cargo run -p rrgeo-cmd --release 40 -73
 0 ms to search
-Location: (40.72788, -73.09761): West Sayville, New York, Suffolk County, US
-Distance: 0.539337006499999
+Location: Great River
+Distance: 0.00016283601829793134
 ```
 
 ### Web Servers
@@ -163,7 +163,7 @@ Status code distribution:
 ```bash
 > cargo run --release --bin rrgeo-warp
 > oha http://localhost:3000/\?lat\=40\&long\=\-73 -z 5sec
-SuSummary:
+Summary:
   Success rate:	100.00%
   Total:	5.0003 secs
   Slowest:	0.0111 secs

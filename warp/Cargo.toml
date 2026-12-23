@@ -5,16 +5,10 @@ authors = ["Grant Miner <gx0r@protonmail.com>"]
 edition = "2021"
 
 [dependencies]
-lazy_static = { workspace = true }
 reverse_geocoder = { workspace = true }
-serde = { workspace = true }
-serde_derive = { workspace = true }
-time = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 tokio = { workspace = true }
 warp = { workspace = true }
-
-[dev-dependencies]
-bytes = { workspace = true }
 
 [[bin]]
 name = "rrgeo-warp"

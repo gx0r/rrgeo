@@ -1,8 +1,10 @@
 use actix_web::{http::KeepAlive, middleware, web, App, HttpServer, Result};
-use lazy_static::lazy_static;
 use reverse_geocoder::{Record, ReverseGeocoder};
-use serde_derive::Deserialize;
+use serde::Deserialize;
+use std::sync::LazyLock;
 use std::time::Duration;
+
+static GEOCODER: LazyLock<ReverseGeocoder> = LazyLock::new(ReverseGeocoder::new);
 
 #[derive(Deserialize)]
 struct LatLong {
@@ -11,18 +13,13 @@ struct LatLong {
 }
 
 async fn index(lat_long: web::Query<LatLong>) -> Result<web::Json<Record>> {
-    lazy_static! {
-        static ref GEOCODER: ReverseGeocoder = ReverseGeocoder::new();
-    }
-
     let search_result = GEOCODER.search((lat_long.lat, lat_long.long));
     Ok(web::Json(search_result.record.clone()))
 }
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    // std::env::set_var("RUST_LOG", "actix_web=info");
-    // env_logger::init();
+    env_logger::init();
 
     HttpServer::new(|| {
         App::new()
@@ -38,7 +35,6 @@ async fn main() -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    extern crate bytes;
 
     use actix_web::body::MessageBody;
     use actix_web::dev::Service;

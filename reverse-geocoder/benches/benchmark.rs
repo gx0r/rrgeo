@@ -1,16 +1,8 @@
-#[macro_use]
-extern crate criterion;
-#[macro_use]
-extern crate lazy_static;
-extern crate reverse_geocoder;
-
+use criterion::{criterion_group, criterion_main, Criterion};
 use reverse_geocoder::ReverseGeocoder;
+use std::sync::LazyLock;
 
-use criterion::Criterion;
-
-lazy_static! {
-    static ref GEOCODER: ReverseGeocoder = ReverseGeocoder::new();
-}
+static GEOCODER: LazyLock<ReverseGeocoder> = LazyLock::new(ReverseGeocoder::new);
 
 fn criterion_benchmark(c: &mut Criterion) {
     c.bench_function("search", |b| b.iter(|| GEOCODER.search((45.0, 54.0))));
